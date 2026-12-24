@@ -1,0 +1,10 @@
+{
+ "source": "srt",
+ "lang": "hi",
+ "needs_roman": true,
+ "cues": 8,
+ "words": 138,
+ "snapped_to_audio": true,
+ "low_conf": [],
+ "script_fixes": []
+}
