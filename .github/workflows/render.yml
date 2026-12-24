@@ -1,0 +1,104 @@
+name: Render Ricks-Clips 3D Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "Video folder ka naam (code/src/videos/ ke andar, jaise 02_mritak ya salt_hedge)"
+        required: true
+        default: "02_mritak"
+        type: string
+      look:
+        description: "Lighting quality"
+        required: true
+        default: "lite"
+        type: choice
+        options:
+          - lite
+          - full
+      size:
+        description: "Video resolution"
+        required: true
+        default: "Video"
+        type: choice
+        options:
+          - Video
+          - Preview
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup FFmpeg and NumPy (for 30% SFX mix)
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip3 install numpy
+
+      - name: Install Remotion dependencies
+        working-directory: code
+        run: npm install
+
+      - name: Check audio path from set.tsx
+        working-directory: code
+        env:
+          VIDEO: ${{ inputs.video_id }}
+        run: |
+          VOICE_REL=$(python3 -c "import re; s=open('src/videos/${VIDEO}/set.tsx').read(); m=re.search(r\"voice\s*:\s*['\\\"]([^'\\\"]+)['\\\"]\", s); print(m.group(1) if m else '')")
+          echo "VOICE_REL=$VOICE_REL" >> "$GITHUB_ENV"
+          if [ -n "$VOICE_REL" ] && [ ! -f "public/$VOICE_REL" ]; then
+            echo "ERROR: Missing audio file at code/public/$VOICE_REL"
+            exit 1
+          fi
+          echo "Audio OK: code/public/${VOICE_REL:-none}"
+
+      - name: Run Ricks-Clips Gates Check
+        working-directory: code
+        env:
+          VIDEO: ${{ inputs.video_id }}
+        run: npx tsx --tsconfig "src/videos/${VIDEO}/tsconfig.json" src/engine/check/gates.ts
+
+      - name: Render 3D Video on Cloud (Swangle WebGL)
+        working-directory: code
+        env:
+          VIDEO: ${{ inputs.video_id }}
+          REMOTION_LOOK: ${{ inputs.look }}
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts "${{ inputs.size }}" "out/${VIDEO}_raw.mp4" \
+            --gl=swangle \
+            --codec h264 \
+            --timeout=120000 \
+            --concurrency=100%
+
+      - name: Mix 30% SFX + Untouched Voiceover
+        working-directory: code
+        env:
+          VIDEO: ${{ inputs.video_id }}
+        run: |
+          if [ -n "$VOICE_REL" ] && [ -f "public/$VOICE_REL" ]; then
+            npx tsx --tsconfig "src/videos/${VIDEO}/tsconfig.json" src/engine/tools/sfx_dump.ts "out/${VIDEO}_sfx.json"
+            DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "out/${VIDEO}_raw.mp4")
+            DUR_PAD=$(python3 -c "print(round(float('${DUR}') + 0.05, 3))")
+            python3 src/engine/tools/mix_sfx.py "public/$VOICE_REL" "out/${VIDEO}_sfx.json" public/sfx "out/${VIDEO}_mix.wav" 0.30 "${DUR_PAD}"
+            ffmpeg -y -i "out/${VIDEO}_raw.mp4" -i "out/${VIDEO}_mix.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -shortest "out/${VIDEO}_${{ inputs.look }}_final.mp4"
+          else
+            cp "out/${VIDEO}_raw.mp4" "out/${VIDEO}_${{ inputs.look }}_final.mp4"
+          fi
+
+      - name: Upload Final MP4
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.video_id }}_${{ inputs.look }}_final.mp4
+          path: code/out/${{ inputs.video_id }}_${{ inputs.look }}_final.mp4
+          archive: false
+          retention-days: 7
