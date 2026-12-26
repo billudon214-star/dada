@@ -28,6 +28,8 @@ export const FACE_LIGHT: Record<Tod | 'night', {lit: M3; rim: M3; cast: M3; cast
   // RC night (rc2_035 / rc2_045): lilac-pink face L ~84-90 a* +17..22
   indoor: {lit: [1.02, 1.02, 0.92], rim: [0.68, 0.62, 0.6], cast: [0.78, 0.73, 0.71], castRim: [0.66, 0.6, 0.58], shape: [-0.7, 0.5, 0.5, 0.5]},   // engine v2: daylight interior = day face light
   night: {lit: [0.93, 0.92, 0.98], rim: [0.74, 0.72, 0.84], cast: [0.7, 0.68, 0.8], castRim: [0.6, 0.58, 0.72], shape: [-0.7, 0.5, 0.5, 0.5]},   // engine v2: cool moonlight, NOT purple (old night preset turned faces violet)
+  // Tibet border: cold slate mountain light - cool white core, blue-violet falloff
+  slate: {lit: [0.95, 0.97, 1.02], rim: [0.66, 0.68, 0.8], cast: [0.72, 0.73, 0.84], castRim: [0.6, 0.62, 0.74], shape: [-0.7, 0.5, 0.5, 0.5]},
 };
 /** lamp used as the face key light in practical-lit interiors (Cart.tsx Lights: IN spot) */
 const WORKSHOP_LAMP: M3 = [11.7, 2.3, -0.4];

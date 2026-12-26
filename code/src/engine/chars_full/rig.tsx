@@ -7,9 +7,10 @@ import * as THREE from 'three';
 import {faceMaterial, type FaceDims} from './faceLight';   // FACE-AGENT
 import {CART_K, SHAPES, SK, LOOKS, FACE, Who, View, Expr, Vis, HandK, EXPR, PartTex, InkFill, limbTex, handTex, footTex, bodyTex, headTex, hatTex, eyesTex, browsTex, mouthTex, accTex, basketTex, sweatTex, setInkFlip} from './charparts';   // LINE-AGENT: setInkFlip
 
+import {itemTex, type Item} from '../chars/items';
 type V3 = [number, number, number];
 export type ActName = 'idle' | 'walk' | 'talk' | 'push' | 'point' | 'cross' | 'flex' | 'shrug' | 'slump' | 'bounce' | 'cheer' | 'tired' | 'tiredWalk'
-  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave' | 'sip' | 'pain' | 'hold';
+  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave' | 'hold' | 'holdUp' | 'walkHold' | 'guard' | 'shake';
 export type PersonP = {
   who: Who; p: V3; act?: ActName; expr?: Expr;
   from?: {act: ActName; expr?: Expr}; k?: number;     // cross-fade from a previous action (k: 0 = from, 1 = act)
@@ -25,6 +26,10 @@ export type PersonP = {
   /** FACES: gaze target - a world point (scene partner's position / prop) or 'cam' (addressing the viewer). Drives pupils, a 3/4 face
    *  turn (features slide 10-20 % HW toward it) and a head roll. Explicit `look` / `turn` still win. */
   gaze?: V3 | 'cam';
+  /** props gripped in the hands (drawn inside the hand bone, so they can never float) */
+  itemR?: Item; itemL?: Item;
+  /** magic turn: horizontal squash -1..1 (disguise change) */
+  spin?: number;
 };
 /** pick the action for a local frame from a list of [startFrame, act, expr]; cross-fades over `fade` frames */
 export function seq(lf: number, list: [number, ActName, Expr?][], fade = 6): Pick<PersonP, 'act' | 'expr' | 'from' | 'k' | 'lf'> {
@@ -109,9 +114,9 @@ function walk(c: Ctx, amp = 1, pace = c.pace): Pose {
     p.aL = [0.55 * amp * Math.sin(ph - 0.3), 0.18 + 0.45 * pos(Math.sin(ph - 0.7)), 0];
     p.lean = 0.06 * amp; p.hd = -0.035 * Math.sin(2 * ph - 0.9);
   } else {
-    p.lR = legFront(ph, 0.42 * amp); p.lL = legFront(ph + Math.PI, 0.42 * amp);
-    p.x = 0.024 * Math.sin(ph); p.tilt = -0.045 * Math.sin(ph);
-    p.aR = [0.16 + 0.14 * Math.sin(ph - 0.3), 0.28 + 0.26 * Math.sin(ph + 0.2), 0]; p.aL = [0.16 - 0.14 * Math.sin(ph - 0.3), 0.28 - 0.26 * Math.sin(ph + 0.2), 0];
+    p.lR = legFront(ph, 0.3 * amp); p.lL = legFront(ph + Math.PI, 0.3 * amp);
+    p.x = 0.018 * Math.sin(ph); p.tilt = -0.035 * Math.sin(ph);
+    p.aR = [0.12 + 0.07 * Math.sin(ph - 0.3), 0.22 + 0.18 * Math.sin(ph + 0.2), 0]; p.aL = [0.12 - 0.07 * Math.sin(ph - 0.3), 0.22 - 0.18 * Math.sin(ph + 0.2), 0];
     p.hd = 0.045 * Math.sin(ph - 0.6);
   }
   p.y = 0.014 * amp * pos(Math.cos(2 * ph));           // spring at the passing position
@@ -154,10 +159,10 @@ const ACTS: Record<ActName, (c: Ctx) => Pose> = {
     return p;
   },
   flex: (c) => {
-    const p = idle(c), e = backOut(c.lf / 8), pumpL = Math.pow(pos(Math.sin(c.f * 0.22)), 2), pumpR = Math.pow(pos(Math.sin(c.f * 0.22 + Math.PI)), 2);
-    p.aL = blendArm(p.aL, [1.18 + 0.12 * pumpL, 1.65 - 0.22 * pumpL, 0.1], e); p.aR = blendArm(p.aR, [1.18 + 0.12 * pumpR, 1.65 - 0.22 * pumpR, 0.1], e);
-    p.sh = 0.018 * e; p.tilt = 0.045 * (pumpL - pumpR); p.tsy = 1.04 + 0.018 * (pumpL + pumpR); p.hd = -0.055 * (pumpL - pumpR);
-    p.lL = [0.10, 0, 0, 0]; p.lR = [0.10, 0, 0, 0]; p.y = 0.012 * (pumpL + pumpR);
+    const p = idle(c), e = backOut(c.lf / 8), pumpL = Math.pow(pos(Math.sin(c.f * 0.2)), 2), pumpR = Math.pow(pos(Math.sin(c.f * 0.2 + Math.PI)), 2);
+    p.aL = blendArm(p.aL, [1.4 + 0.08 * pumpL, 1.9 - 0.25 * pumpL, 0], e); p.aR = blendArm(p.aR, [1.4 + 0.08 * pumpR, 1.9 - 0.25 * pumpR, 0], e);
+    p.tilt = 0.04 * (pumpL - pumpR); p.tsy = 1.03 + 0.015 * (pumpL + pumpR); p.hd = -0.05 * (pumpL - pumpR);
+    p.lL = [0.12, 0, 0, 0]; p.lR = [0.12, 0, 0, 0]; p.y = 0.008 * (pumpL + pumpR);
     return p;
   },
   shrug: (c) => {
@@ -235,24 +240,13 @@ const ACTS: Record<ActName, (c: Ctx) => Pose> = {
     p.lookY = 0.015; p.look = 0.4; p.brow = 0.015; p.hat = 0.03 * Math.sin(Math.PI * cl((c.lf - 4) / 8));
     return p;
   },
+  // ---- held-item poses (Tibet video) ----
+  hold: (c) => { const p = idle(c); if (c.view === 'side') { p.aR = armIK(0.24, 0.24, -1, 'side'); p.aL = armIK(0.2, 0.2, -1, 'side'); } else { p.aR = armIK(0.27, 0.23, 1); p.aL = armIK(0.25, 0.2, 1); } p.hR = p.hL = 'fist'; return p; },
+  holdUp: (c) => { const p = idle(c), e = backOut(c.lf / 9); p.aR = blendArm(armIK(0.27, 0.23, 1), [1.75, 1.05, 0], e); p.aL = armIK(0.25, 0.2, 1); p.hR = p.hL = 'fist'; p.hd = -0.05; p.tsy = 1.02; return p; },
+  walkHold: (c) => { const p = walk(c, 0.85); if (c.view === 'side') { p.aR = armIK(0.25, 0.23, -1, 'side'); p.aL = armIK(0.17, 0.18, -1, 'side'); p.lean = 0.03; } else { p.aR = armIK(0.27, 0.23, 1); p.aL = armIK(0.25, 0.2, 1); } p.hR = p.hL = 'fist'; return p; },
+  guard: (c) => { const p = idle(c); p.aR = [0.85, 0.75, 0]; p.aL = [0.1, 0.1, 0]; p.hR = 'fist'; p.lL = [0.1, 0, 0, 0]; p.lR = [0.1, 0, 0, 0]; p.hd *= 0.4; return p; },
+  shake: (c) => { const p = idle(c), w = Math.sin(c.lf * 0.5); p.turn = 0.42 * w; p.look = 0.7 * w; p.hd = 0.05 + 0.03 * w; p.sh = 0.012; p.aR = armIK(0.24, 0.16, 1); p.hR = 'fist'; p.aL = [0.3, 0.5, 0]; p.hL = 'open'; return p; },
   wave: (c) => { const p = idle(c), e = backOut(c.lf / 8); p.aR = blendArm(p.aR, [2.3, 0.35 + 0.4 * Math.sin(c.f * 0.55), 0], e); p.hR = 'open'; p.hd = 0.05; return p; },
-  sip: (c) => {
-    const p = idle(c), u = (c.lf % 54) / 54, lift = sm(u / 0.25) * (1 - sm((u - 0.65) / 0.25));
-    p.aR = blendArm([0.28, 0.85, 0.1], armIK(0.05, SK.NECK + SK.HC - SK.RY * 0.52, 1), lift);
-    p.hR = 'fist'; p.aL = HIP_HAND; p.hd = -0.09 * lift; p.tilt = -0.03 * lift;
-    return p;
-  },
-  pain: (c) => {
-    const p = idle(c), sh = Math.sin(c.f * 0.9) * Math.exp(-c.lf / 26);
-    p.aR = armIK(0.08, 0.32, 1); p.aL = [0.55, 1.25, 0.15]; p.hL = 'open'; p.hR = 'fist';
-    p.sh = 0.035; p.hy = -0.022; p.hd = 0.11 + 0.08 * sh; p.tilt = -0.06 + 0.04 * sh; p.y = 0.03 * Math.abs(sh);
-    return p;
-  },
-  hold: (c) => {
-    const p = idle(c), e = sm(c.lf / 8);
-    p.aR = blendArm(p.aR, [0.42, 1.15, 0.08], e); p.hR = 'fist'; p.aL = [0.10, 0.12, 0]; p.hL = 'open';
-    return p;
-  },
 };
 function blendArm(a: Arm, b: Arm, k: number): Arm { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }
 
@@ -351,19 +345,19 @@ const blobMat = new THREE.MeshBasicMaterial({color: '#000', transparent: true, o
 const mats = new Map<string, THREE.MeshBasicMaterial>();
 const TINT = new THREE.Color('#ffffff');
 const FAR = 0.74;
-/** Skin-toned toon faces take warm scene lighting cleanly while staying readable */
-const FACE_LIT = 0.65, WHITE = new THREE.Color('#ffffff');
+/** FACES: heads + face layers take only FACE_LIT of the scene tint (RC faces stay white in every light) */
+const FACE_LIT = 0.2, WHITE = new THREE.Color('#ffffff');
 const isFace = (k: string) => /^(head|eyes|brows|mouth|acc)/.test(k);
 const tintOf = (m: THREE.MeshBasicMaterial, k: string) => { const far = k.endsWith('#far'); if (isFace(k)) m.color.copy(WHITE).lerp(TINT, FACE_LIT).multiplyScalar(far ? 0.93 : 1); else m.color.copy(TINT).multiplyScalar(far ? FAR : 1); };
 /** global light tint of all characters (mood: warm store -> blue night) */
 export function setCharTint(c: THREE.Color) { TINT.copy(c); mats.forEach((m, k) => tintOf(m, k)); }
 /** FACE-AGENT: head + hat cards get the per-frame face light (faceLight.ts): head-centred texture frame, head radii, hat brim */
-const BRIM: Record<string, {y: number; R: number}> = {fedora: {y: 0.58, R: 1.42}, boater: {y: 0.58, R: 1.34}, cap: {y: 0.36, R: 1.28}, cloche: {y: 0.32, R: 1.15}};
+const BRIM: Record<string, {y: number; R: number}> = {fedora: {y: 0.58, R: 1.42}, boater: {y: 0.58, R: 1.34}, cap: {y: 0.36, R: 1.28}, cloche: {y: 0.32, R: 1.15}, pith: {y: 0.58, R: 1.3}, furhat: {y: 0.55, R: 1.3}, topi: {y: 0.5, R: 1.0}};
 function faceDims(p: PartTex): FaceDims | null {
-  const m = /^(head2?|hat2?):([a-z0-9_]+):(front|side|back)(\|inkM)?$/.exec(p.key); if (!m) return null;   // v17: mirrored rigs (|inkM) get the face light too
+  const m = /^(head|hat):([a-z0-9_]+):(front|side|back)(\|inkM)?$/.exec(p.key); if (!m) return null;   // v17: mirrored rigs (|inkM) get the face light too
   const who = m[2] as Who, L = LOOKS[who], k = L.headK ?? 1, S = SHAPES[who];
-  const brim = m[1].startsWith('head') && L.hat && m[3] !== 'back' ? BRIM[L.hat] : undefined;
-  return {w: p.w, h: p.h, ax: p.ax, ay: p.ay, rx: SK.RX * k * S.w, ry: SK.RY * k * S.h, kind: (m[1].startsWith('head') ? 'head' : 'hat') as 'head' | 'hat', brim};
+  const brim = m[1] === 'head' && L.hat && m[3] !== 'back' ? BRIM[L.hat] : undefined;
+  return {w: p.w, h: p.h, ax: p.ax, ay: p.ay, rx: SK.RX * k * S.w, ry: SK.RY * k * S.h, kind: m[1] as 'head' | 'hat', brim};
 }
 function mat(p: PartTex, far = false) {
   const k = p.key + (far ? '#far' : ''); let m = mats.get(k);
@@ -400,14 +394,9 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
   const p = computePose(c, f, view, dir, cam);
   const side = view === 'side', back = view === 'back', sg = side ? 1 : -1, Z = ZT[view];
   setInkFlip(dir);   // LINE-AGENT: mirrored rigs (dir < 0) get textures whose heavy ink side stays at the screen lower-right
-  // ---- textures (cached — clothed limbs + skin forearms/hands, ZERO stick limbs)
-  const legCol = L.pants ?? (L.outfit === 'saree' || L.outfit === 'dress' ? L.skin : L.second);
-  const sleeveCol = L.sleeve ?? (L.outfit === 'baniyan' ? L.skin : L.main);
-  const foreCol = L.bareForearm || L.outfit === 'baniyan' || big ? L.skin : sleeveCol;
-  const cuffCol = L.outfit === 'baniyan' ? undefined : (L.bareForearm ? L.accent : L.second);
-  const thigh = limbTex('leg', SK.T, legCol), shin = limbTex('shin', SK.S, legCol), foot = footTex(side ? 'side' : 'front', L.shoe ?? '#2a1d1a', L.outfit === 'dress' || L.outfit === 'saree');
-  const ua = limbTex(big ? 'bigU' : 'arm', SK.UA, big ? L.skin : sleeveCol, {cuff: L.bareForearm ? cuffCol : undefined, sleeve: big ? L.main : undefined});
-  const fa = limbTex(big ? 'bigF' : 'fore', SK.FA, foreCol, {cuff: !L.bareForearm && !big ? cuffCol : undefined, bangles: L.bangles});
+  // ---- textures (cached)
+  const thigh = limbTex('leg', SK.T), shin = limbTex('shin', SK.S),   /* SHAPE: tapered lower segments */ foot = footTex(side ? 'side' : 'front', L.shoe ?? '#2a1d1a', L.outfit === 'dress');
+  const ua = limbTex(big ? 'bigU' : 'arm', SK.UA, FACE), fa = limbTex(big ? 'bigF' : 'fore', SK.FA, FACE);
   const ex = EXPR[p.expr], eyeK = p.blink && ex.e !== 'closed' && ex.e !== 'happy' ? (ex.e === 'wink' ? 'wink' : 'blink') : ex.e;
   // ---- ground solve: the lower foot stays on the floor
   const drop = (l: Leg) => SK.T * (1 - l[3]) * Math.cos(l[0]) + SK.S * Math.cos(l[0] + l[1]) + SK.FH;
@@ -421,8 +410,8 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
         <group position={[0, -SK.S, 0]} rotation={[0, 0, -s * (l[0] + l[1]) + s * l[2]]}><IF t={foot} far={far} z={0.0002} /></group>
       </group>
     </group>);
-  const arm = (a: Arm, s: number, x: number, z: number, far: boolean, st: number, hand: HandK, basket: boolean) => {
-    const ht = handTex(hand, big, L.skin), comp = -(torsoRot + s * (a[0] + a[1] + a[2]));
+  const arm = (a: Arm, s: number, x: number, z: number, far: boolean, st: number, hand: HandK, basket: boolean, item?: Item) => {
+    const ht = handTex(hand, big, FACE), comp = -(torsoRot + s * (a[0] + a[1] + a[2]));
     return (
       <group position={[x, SK.SY * p.tsy + p.sh, z]} rotation={[0, 0, s * a[0]]}>
         <IF t={ua} sy={st} far={far} />
@@ -430,6 +419,7 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
           <IF t={fa} sy={st} far={far} />
           <group position={[0, -SK.FA * st, 0]} rotation={[0, 0, s * a[2]]}>
             <IF t={ht} far={far} z={0.0004} />
+            {item && <group rotation={[0, 0, comp + (item.ang ?? 0) * (s === 1 ? 1 : -1)]}><Part p={itemTex(item, f)} z={-0.0002} far={false} /></group>}
             {basket && <group rotation={[0, 0, comp + p.swing]}><Part p={basketTex()} z={-0.0012} far={far} /></group>}
           </group>
         </group>
@@ -442,22 +432,22 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
   const el = (   // LINE-AGENT: built while setInkFlip(dir) is active, then reset
     <group position={c.p} rotation={[0, yaw, 0]}>
       <mesh geometry={blobGeo} material={blobMat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} scale={[0.27 * S, 0.15 * S, 1]} />
-      <group scale={[dir * S / Math.sqrt(p.sq), S * p.sq, S]}>
+      <group scale={[dir * S * (c.spin ?? 1) / Math.sqrt(p.sq), S * p.sq, S]}>
         <group position={[0, hipY, 0]}>
           {leg(p.lL, sg, hipx[0], Z.lL, side)}
           {leg(p.lR, 1, hipx[1], Z.lR, false)}
           <group position={[p.x, 0, 0]} rotation={[0, 0, torsoRot]}>
             <Part p={bodyTex(c.who, view)} z={Z.body} sy={p.tsy} />
-            {arm(p.aL, sg, shx[0], Z.aL, side, p.stL, p.hL, false)}
-            {arm(p.aR, 1, shx[1], Z.aR, false, p.stR, p.hR, !!c.basket)}
+            {arm(p.aL, sg, shx[0], Z.aL, side, p.stL, p.hL, false, c.itemL)}
+            {arm(p.aR, 1, shx[1], Z.aR, false, p.stR, p.hR, !!c.basket, c.itemR)}
             <group position={[0, SK.NECK * p.tsy + p.sh * 0.6 + p.hy, Z.head]} rotation={[0, 0, p.hd]}>
               <group position={[0, SK.HC * hk, 0]}>
                 <Part p={headTex(c.who, view)} />
                 {/* FACES: 3/4 turn - features slide up to ~0.16 m*turn toward the look side and compress; eyes sit low and close under the brows */}
                 {!back && <group position={[(side ? 0.12 : 0.16) * turn * hk, p.lookY * hk, 0.002]} scale={[hk * (1 - 0.22 * Math.min(1, Math.abs(turn))), hk, 1]}>
                   <Part p={eyesTex(eyeK, p.look * 2.2)} x={p.look * 0.024} y={-0.004} z={0.001} />
-                  <Part p={browsTex(ex.b, L.hair)} x={p.look * 0.014} y={0.076 + p.brow} z={0.0015} />
-                  <Part p={mouthTex(ex.m, p.vis)} x={p.look * 0.016 + (side ? 0.012 : 0)} y={-0.122} z={0.001} />
+                  <Part p={browsTex(ex.b)} x={p.look * 0.014} y={0.066 + p.brow} z={0.0015} />
+                  <Part p={mouthTex(ex.m, p.vis)} x={p.look * 0.016 + (side ? 0.012 : 0)} y={-0.112} z={0.001} />
                   <Part p={accTex(c.who)} z={0.002} />
                 </group>}
                 {hat && <Part p={hat} y={p.hat} x={side ? 0.01 : 0} z={0.006} />}
