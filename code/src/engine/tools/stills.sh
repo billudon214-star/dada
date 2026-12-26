@@ -2,9 +2,9 @@
 # usage: ./stills.sh <outprefix> <frames comma> [comp] [entry]
 P=$1; FR=$2; C=${3:-MemeChipsV3}; E=${4:-src/index.ts}
 mkdir -p $(dirname $P)
-npx remotion bundle $E --out-dir /tmp/bundle_$$ >/dev/null 2>&1 || { npx remotion bundle $E --out-dir /tmp/bundle_$$ 2>&1 | grep -i error | head; exit 1; }
-for fr in ${FR//,/ }; do npx remotion still /tmp/bundle_$$ $C ${P}${fr}.jpg --frame=$fr --scale=${SCALE:-0.5} --timeout=240000 2>&1 | grep -iE "error" | head -3; done
-rm -rf /tmp/bundle_$$
+npx remotion bundle $E --out-dir out/_bundle_$$ >/dev/null 2>&1 || { npx remotion bundle $E --out-dir out/_bundle_$$ 2>&1 | grep -i error | head; exit 1; }
+for fr in ${FR//,/ }; do npx remotion still out/_bundle_$$ $C ${P}${fr}.jpg --frame=$fr --scale=${SCALE:-0.5} --timeout=240000 2>&1 | grep -iE "error" | head -3; done
+rm -rf out/_bundle_$$
 python3 - "$P" "$FR" <<'PY'
 import sys; from PIL import Image
 p,fr=sys.argv[1],sys.argv[2].split(',')
