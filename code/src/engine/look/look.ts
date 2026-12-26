@@ -19,7 +19,7 @@ export const V5 = V4 || X('v5');
 
 /** time of day / light setup per story beat (todAt): day street, golden-hour street (later beats), practical-lit workshop interior */
 /** indoor (ENGINE v1.1): daylight interior (the grocery) - day rig, calmer colour so teal/blue tiles and shelves do not clip */
-export type Tod = 'day' | 'golden' | 'workshop' | 'indoor';
+export type Tod = 'day' | 'golden' | 'workshop' | 'indoor' | 'slate';
 
 /** soft 5-step toon ramp (linear filtered): deep, slightly cool core shadow -> clean white. Replaces v3 `ramp` (0.47/0.75/1.0 nearest). */
 export const LOOK_RAMP = (() => {
@@ -203,6 +203,16 @@ LOOK_HALO.indoor = LOOK_HALO.day;
 LOOK_BG.indoor = LOOK_BG.day;
 LOOK_GRADE.indoor = {...LOOK_GRADE.day, sat: [XV('isat0', 1.0), XV('isat1', 1.12), XV('isat2', 0.88)]};
 if (LOOK_COLOUR) LOOK_COLOUR.indoor = {vib: [XV('ivib', 0.0), 0.08, 0.3, 0.5], hue: [XV('icool', 0.0), 0.0, 0.0, -0.45], hue2: [0.0, 0.85]};
+
+// ---- 'slate': cold, tense mountain light (Tibet border): low blue sun, violet-blue fill, quieter colour
+(LOOK_LIGHT as any).slate = {...DAY_C2, sun: '#dbe6ff', sunI: 4.4, sunOff: [-9, 6.5, 6], skyFill: '#8595cc', groundFill: '#6f7896', hemiI: 1.45, amb: '#93a0c8', ambI: 0.22, rim: '#cfe0ff', rimI: 1.2, bounce: '#9fb0d8', bounceI: 0.25};
+(LOOK_FOG as any).slate = {color: '#9fb0d0', near: 14, far: 110};
+LOOK_SKY.slate = LOOK_SKY.day;
+LOOK_CHAR_TINT.slate = '#eef1fb';
+LOOK_HALO.slate = {color: '#cfdcff', opacity: 0.16};
+LOOK_BG.slate = '#9fb0d0';
+LOOK_GRADE.slate = {...LOOK_GRADE.day, sat: [0.95, 1.12, 1.0], vig: [0.42, 0.4]};
+if (LOOK_COLOUR) LOOK_COLOUR.slate = {vib: [0.1, 0.08, 0.3, 0.5], hue: [0.4, -0.2, 0.0, -0.3], hue2: [0.0, 0.9]};
 
 /**
  * PREMIUM layer (premium.ts + Cart.tsx Lights/Post). Measured against Ricks Clips (review_premium/PREMIUM_REPORT.md).

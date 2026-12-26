@@ -329,3 +329,140 @@ export function drawInterior() { // dim warm store interior seen through the sho
   for (const x of [60, 196]) { const lg = g.createRadialGradient(x, 30, 2, x, 30, 70); lg.addColorStop(0, 'rgba(255,230,160,.95)'); lg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = lg; g.fillRect(0, 0, 256, 140); }
   g.fillStyle = '#3b8884'; g.fillRect(0, 232, 256, 24); const rf = g.createLinearGradient(0, 0, 256, 256); rf.addColorStop(0.35, 'rgba(255,255,255,0)'); rf.addColorStop(0.5, 'rgba(255,255,255,.2)'); rf.addColorStop(0.6, 'rgba(255,255,255,0)'); g.fillStyle = rf; g.fillRect(0, 0, 256, 256); return tex(c);
 }
+
+// ================= TIBET SURVEY 1865 (Nain Singh Rawat) =================
+// Every texture is cached and the cache key holds EVERY state it draws.
+const TB = new Map<string, THREE.CanvasTexture>();
+type C2 = CanvasRenderingContext2D;
+const TF = '"Archivo Black", Impact, sans-serif';
+function tb(key: string, w: number, h: number, draw: (g: C2, w: number, h: number) => void, repeat = false) {
+  let t = TB.get(key); if (t) return t;
+  const c = cv(w, h), g = c.getContext('2d')!; g.lineJoin = 'round'; g.lineCap = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; draw(g, w, h);
+  t = tex(c); t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; TB.set(key, t); return t;
+}
+const tfit = (g: C2, s: string, maxW: number, size: number) => { let z = size; g.font = `900 ${z}px ${TF}`; while (g.measureText(s).width > maxW && z > 8) { z -= 2; g.font = `900 ${z}px ${TF}`; } };
+const say = (g: C2, s: string, x: number, y: number, maxW: number, size: number, col = INK) => { tfit(g, s, maxW, size); g.fillStyle = col; g.fillText(s, x, y); };
+const rng = (s: number) => () => ((s = (s * 16807 + 7) % 2147483647) / 2147483647);
+const dot = (g: C2, x: number, y: number, r: number, col: string) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); };
+const line = (g: C2, p: number[][], lw: number, col: string) => { g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (const q of p.slice(1)) g.lineTo(q[0], q[1]); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); };
+function parchment(g: C2, w: number, h: number, seed = 3) {
+  const rnd = rng(seed); g.fillStyle = '#efdcaa'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(150,100,40,${0.03 + rnd() * 0.06})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 20 + rnd() * 90, 12 + rnd() * 50, rnd() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 700; i++) dot(g, rnd() * w, rnd() * h, rnd() * 2.2, `rgba(110,70,30,${rnd() * 0.35})`);
+  g.lineWidth = 16; g.strokeStyle = '#a87838'; g.strokeRect(8, 8, w - 16, h - 16); g.lineWidth = 4; g.strokeStyle = INK; g.strokeRect(3, 3, w - 6, h - 6); g.strokeRect(30, 30, w - 60, h - 60);
+}
+function peak(g: C2, x: number, y: number, s: number) {
+  g.beginPath(); g.moveTo(x - s, y); g.lineTo(x, y - s * 1.25); g.lineTo(x + s, y); g.closePath(); g.fillStyle = '#c79f62'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#5a3a20'; g.stroke();
+  g.beginPath(); g.moveTo(x, y - s * 1.25); g.lineTo(x + s, y); g.lineTo(x + s * 0.2, y); g.closePath(); g.fillStyle = 'rgba(90,55,25,.35)'; g.fill();
+  g.beginPath(); g.moveTo(x - s * 0.34, y - s * 0.82); g.lineTo(x, y - s * 1.25); g.lineTo(x + s * 0.34, y - s * 0.82); g.lineTo(x + s * 0.1, y - s * 0.92); g.lineTo(x - s * 0.08, y - s * 0.78); g.closePath(); g.fillStyle = '#fbf6e8'; g.fill();
+}
+function compassRose(g: C2, x: number, y: number, r: number) {
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? r * 0.55 : r; g.beginPath(); g.moveTo(x + Math.sin(a) * l, y - Math.cos(a) * l); g.lineTo(x + Math.sin(a + 0.5) * r * 0.2, y - Math.cos(a + 0.5) * r * 0.2); g.lineTo(x, y); g.closePath(); g.fillStyle = i % 2 ? '#a87838' : '#7a2f1c'; g.fill(); }
+  say(g, 'N', x, y - r - 18, 40, 34, '#7a2f1c');
+}
+/** boundary board: 1865 • NO ENTRY • DEATH PENALTY with a border seal (red X stamps in at sealK) */
+export function tibet_warning_sign(seal = false) {
+  return tb('warn' + seal, 1024, 512, (g, w, h) => {
+    g.fillStyle = '#7a4a28'; g.fillRect(0, 0, w, h); const rnd = rng(11);
+    for (let y = 0; y < h; y += 8) { g.fillStyle = `rgba(30,12,4,${rnd() * 0.22})`; g.fillRect(0, y, w, 3 + rnd() * 4); }
+    g.lineWidth = 20; g.strokeStyle = '#d8a840'; g.strokeRect(22, 22, w - 44, h - 44); g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(5, 5, w - 10, h - 10);
+    // stylised brush strokes (decorative, not real script)
+    g.strokeStyle = '#f2d27a'; g.lineWidth = 9; for (let i = 0; i < 14; i++) { const x = 130 + i * 56; line(g, [[x, 66], [x + 34, 66]], 9, '#f2d27a'); line(g, [[x + 6 + rnd() * 20, 68], [x + rnd() * 30, 92 + rnd() * 20]], 7, '#f2d27a'); if (rnd() > 0.5) dot(g, x + 18, 48, 6, '#f2d27a'); }
+    say(g, '1865 \u2022 NO ENTRY', w / 2, 212, w - 130, 118, '#fbf3e0');
+    say(g, 'DEATH PENALTY', w / 2, 352, w - 170, 112, '#ff5a3c');
+    say(g, 'TIBET BORDER', w / 2, 446, 500, 44, '#f2d27a');
+    for (const x of [62, w - 62]) for (const y of [62, h - 62]) dot(g, x, y, 14, '#d8a840');
+    if (seal) { g.save(); g.translate(w - 92, h - 78); g.rotate(-0.15); g.scale(0.7, 0.7); g.beginPath(); g.arc(0, 0, 90, 0, 7); g.fillStyle = 'rgba(200,28,34,.95)'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fbf3e0'; g.stroke();
+      line(g, [[-42, -42], [42, 42]], 24, '#fbf3e0'); line(g, [[42, -42], [-42, 42]], 24, '#fbf3e0'); g.restore(); }
+  });
+}
+export function unmapped_tibet_map(q = true) {
+  return tb('unmapped' + q, 1024, 768, (g, w, h) => {
+    parchment(g, w, h);
+    // India side is drawn, the north is empty
+    for (let i = 0; i < 9; i++) peak(g, 110 + i * 100, 560 + Math.sin(i * 1.7) * 18, 54);
+    g.setLineDash([16, 14]); line(g, [[40, 595], [300, 578], [560, 605], [790, 580], [980, 600]], 7, '#7a2f1c'); g.setLineDash([]);
+    say(g, 'HINDUSTAN', 330, 668, 330, 52, '#5a3a20'); say(g, 'TIBET', w / 2, 128, 500, 100, '#5a3a20');
+    if (q) { say(g, '?', w / 2, 344, 300, 310, '#b8231c'); g.lineWidth = 7; g.strokeStyle = INK; tfit(g, '?', 300, 310); g.strokeText('?', w / 2, 344); }
+    compassRose(g, 880, 190, 72);
+  });
+}
+/** ink contour map with the dotted route drawing itself (prog 0..1, 40 steps) and the Lhasa pin */
+export function mapped_tibet_lhasa(prog: number, pin = true) {
+  const k = Math.round(Math.max(0, Math.min(1, prog)) * 48);
+  return tb(`mapped${k}${pin}`, 1024, 1280, (g, w, h) => {
+    parchment(g, w, h, 5); const rnd = rng(23);
+    g.strokeStyle = 'rgba(122,80,34,.45)'; g.lineWidth = 3;
+    for (let i = 0; i < 9; i++) { const cx = 100 + rnd() * 820, cy = 260 + rnd() * 850; for (let r = 24; r < 100; r += 24) { g.beginPath(); for (let a = 0; a <= 6.4; a += 0.4) { const rr2 = r * (1 + 0.18 * Math.sin(a * 3 + i)); a ? g.lineTo(cx + Math.cos(a) * rr2 * 1.35, cy + Math.sin(a) * rr2 * 0.8) : g.moveTo(cx + rr2 * 1.35, cy); } g.stroke(); } }
+    g.beginPath(); g.moveTo(60, 760); for (let x = 60; x <= 960; x += 75) g.lineTo(x, 720 + Math.sin(x / 70) * 40); g.lineWidth = 10; g.strokeStyle = '#4f86a8'; g.stroke(); say(g, 'TSANGPO', 260, 805, 260, 34, '#2f6488');
+    for (const [x, y, s] of [[150, 560, 60], [300, 500, 78], [470, 565, 56], [620, 420, 70], [860, 560, 74], [760, 960, 66], [560, 1010, 52], [900, 1090, 60], [180, 330, 64], [420, 340, 48], [880, 330, 56], [340, 1150, 50]]) peak(g, x, y, s);
+    say(g, 'TIBET', w / 2, 140, 600, 120, '#5a3a20'); say(g, 'SURVEY OF 1865', w / 2, 232, 600, 46, '#7a2f1c'); compassRose(g, 150, 1110, 76);
+    const R = [[110, 940], [200, 900], [255, 820], [330, 800], [390, 850], [470, 835], [520, 770], [590, 745], [640, 680], [700, 660], [745, 600], [770, 520]];
+    const L: number[] = [0]; for (let i = 1; i < R.length; i++) L.push(L[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
+    const tot = L[L.length - 1], upto = tot * k / 48;
+    for (let d = 0; d <= upto; d += 30) { let i = 1; while (i < R.length - 1 && L[i] < d) i++; const u = (d - L[i - 1]) / (L[i] - L[i - 1]); dot(g, R[i - 1][0] + (R[i][0] - R[i - 1][0]) * u, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * u, 11, '#c0201a'); }
+    dot(g, R[0][0], R[0][1], 20, '#2f6f73'); say(g, 'START', R[0][0] + 20, R[0][1] + 52, 180, 36);
+    if (pin) { const [px, py] = R[R.length - 1], on = k >= 46; const gl = g.createRadialGradient(px, py - 60, 8, px, py - 60, 140); gl.addColorStop(0, on ? 'rgba(255,230,120,.95)' : 'rgba(255,230,120,.45)'); gl.addColorStop(1, 'rgba(255,210,80,0)'); g.fillStyle = gl; g.fillRect(px - 150, py - 210, 300, 300);
+      g.beginPath(); g.moveTo(px, py); g.bezierCurveTo(px - 75, py - 80, px - 55, py - 140, px, py - 140); g.bezierCurveTo(px + 55, py - 140, px + 75, py - 80, px, py); g.fillStyle = '#f2b234'; g.fill(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); dot(g, px, py - 92, 22, '#fbf3e0');
+      say(g, 'LHASA', px, py - 190, 320, 78, '#7a1612'); }
+  });
+}
+export function compass_dial() {
+  return tb('compass', 512, 512, (g, w) => {
+    const c = w / 2; dot(g, c, c, 252, '#8a5a18'); dot(g, c, c, 236, '#f0c252'); dot(g, c, c, 206, '#8a5a18'); dot(g, c, c, 196, '#fffaf0');
+    for (let i = 0; i < 36; i++) dot(g, c + Math.cos(i / 36 * 6.283) * 221, c + Math.sin(i / 36 * 6.283) * 221, 5, '#8a5a18');
+    for (let d = 0; d < 360; d += 6) { const a = d * Math.PI / 180, big = d % 30 === 0; line(g, [[c + Math.sin(a) * 190, c - Math.cos(a) * 190], [c + Math.sin(a) * (big ? 158 : 174), c - Math.cos(a) * (big ? 158 : 174)]], big ? 8 : 3, INK); }
+    say(g, 'N', c, c - 116, 80, 74, '#c0201a'); say(g, 'E', c + 122, c, 80, 62); say(g, 'S', c, c + 122, 80, 62); say(g, 'W', c - 122, c, 80, 62);
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; line(g, [[c, c], [c + Math.sin(a) * 110, c - Math.cos(a) * 110]], 5, '#c8a050'); }
+  });
+}
+/** secret field diary: tiny pace counts and sketch lines, unrolling with k 0..1 */
+export function secret_diary_page(k = 1) {
+  const q = Math.round(Math.max(0, Math.min(1, k)) * 12);
+  return tb('diary' + q, 640, 384, (g, w, h) => {
+    parchment(g, w, h, 9); g.textAlign = 'left';
+    const rows = ['PACES  100 ... 1 BEAD', '200   300   400   500', 'BEARING  N 62\u00b0 E', '600   700   800   900', 'LHASA ROAD  \u2022  DAY 41'];
+    rows.forEach((r, i) => { tfit(g, r, w - 110, 38); g.fillStyle = i === 0 ? '#7a2f1c' : '#3a2430'; g.fillText(r, 54, 74 + i * 52); });
+    g.setLineDash([10, 9]); line(g, [[60, 334], [170, 312], [260, 345], [390, 305], [470, 330], [580, 300]], 6, '#c0201a'); g.setLineDash([]);
+    for (const [x, y] of [[60, 334], [260, 345], [470, 330], [580, 300]]) dot(g, x, y, 10, '#c0201a');
+  });
+}
+export function milestone_1900() {
+  return tb('km1900', 768, 384, (g, w, h) => {
+    g.fillStyle = '#fbf3e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b234'; g.fillRect(0, 0, w, 96); g.lineWidth = 16; g.strokeStyle = INK; g.strokeRect(8, 8, w - 16, h - 16); line(g, [[0, 96], [w, 96]], 9, INK);
+    say(g, 'ON FOOT', w / 2, 54, w - 80, 58); say(g, '1,900 KM', w / 2, 236, w - 60, 176, '#b8231c');
+  });
+}
+export function gps_pin_card() {
+  return tb('gpscard', 1024, 1280, (g, w, h) => {
+    g.fillStyle = '#e9f0e6'; g.fillRect(0, 0, w, h); const rnd = rng(41);
+    for (let i = 0; i < 26; i++) { g.fillStyle = ['#cfe6c4', '#dcead2', '#f4f6ee', '#d8d8cc'][i % 4]; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 60 + rnd() * 150, 40 + rnd() * 90, rnd() * 3, 0, 7); g.fill(); }
+    for (let x = 0; x <= w; x += 128) line(g, [[x, 0], [x, h]], 3, 'rgba(90,110,130,.25)'); for (let y = 0; y <= h; y += 128) line(g, [[0, y], [w, y]], 3, 'rgba(90,110,130,.25)');
+    g.beginPath(); g.moveTo(0, 850); g.bezierCurveTo(260, 760, 420, 900, 640, 800); g.bezierCurveTo(820, 720, 900, 800, w, 740); g.lineWidth = 40; g.strokeStyle = '#8fc4ee'; g.stroke();
+    line(g, [[0, 420], [300, 470], [520, 380], [w, 300]], 34, '#fff'); line(g, [[0, 420], [300, 470], [520, 380], [w, 300]], 20, '#f6cf5a'); line(g, [[620, 0], [540, 370], [640, 660], [600, h]], 24, '#fff');
+    const R = [[90, 1000], [230, 960], [300, 860], [430, 870], [520, 780], [560, 690], [512, 600]];
+    line(g, R, 30, '#fff'); line(g, R, 17, '#2f7be8'); dot(g, 90, 1000, 30, '#fff'); dot(g, 90, 1000, 19, '#2f7be8'); say(g, '1,900 KM', 300, 1075, 420, 66, '#1f5fbc');
+    g.fillStyle = '#fff'; g.fillRect(64, 60, w - 128, 190); g.lineWidth = 8; g.strokeStyle = INK; g.strokeRect(64, 60, w - 128, 190);
+    say(g, 'LHASA', w / 2, 122, w - 200, 90, '#1f1a2a'); say(g, '29.65\u00b0 N \u2022 91.17\u00b0 E', w / 2, 207, w - 200, 58, '#2f6fd0');
+    g.lineWidth = 10; g.strokeStyle = INK; g.strokeRect(5, 5, w - 10, h - 10);
+  });
+}
+export function stone_wall_tibet() {
+  return tb('stonewall', 256, 256, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); const rnd = rng(17);
+    for (let row = 0, y = 0; y < h; row++, y += 32) for (let x = -(row % 2) * 24; x < w; x += 52) { g.fillStyle = `rgba(120,96,80,${0.03 + rnd() * 0.14})`; g.fillRect(x + 2, y + 2, 48, 28); g.lineWidth = 2.5; g.strokeStyle = 'rgba(80,60,60,.3)'; g.strokeRect(x + 2, y + 2, 48, 28); }
+    for (let i = 0; i < 300; i++) dot(g, rnd() * w, rnd() * h, rnd() * 2, `rgba(60,40,40,${rnd() * 0.18})`);
+  }, true);
+}
+export function snow_rock_band() {
+  return tb('snowrock', 256, 256, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); const rnd = rng(29);
+    for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h, l = 14 + rnd() * 40; line(g, [[x, y], [x + (rnd() - 0.5) * 18, y + l * 0.5], [x + (rnd() - 0.5) * 24, y + l]], 1.5 + rnd() * 4, `rgba(70,70,110,${0.08 + rnd() * 0.18})`); }
+  }, true);
+}
+export function prayer_flags_strip() {
+  return tb('flags', 640, 192, (g) => {
+    ['#2f6fd0', '#fbf6ea', '#d8342a', '#3f9a54', '#f2c22e'].forEach((c, i) => { const x = i * 128 + 8; g.fillStyle = c; g.fillRect(x, 8, 112, 168); g.lineWidth = 6; g.strokeStyle = INK; g.strokeRect(x, 8, 112, 168);
+      const col = 'rgba(36,23,38,.5)'; for (let y = 44; y < 160; y += 24) line(g, [[x + 16, y], [x + 40, y + 3], [x + 62, y - 2], [x + 96, y]], 4, col); g.beginPath(); g.arc(x + 56, 96, 22, 0, 7); g.lineWidth = 4; g.strokeStyle = col; g.stroke(); });
+  });
+}
