@@ -5,11 +5,11 @@
     "studio": "remotion studio src/index.ts",
     "still": "remotion still src/index.ts Preview out/still.png --frame=60",
     "preview": "remotion render src/index.ts Preview out/preview_lite.mp4",
-    "gates": "tsx --tsconfig src/videos/01_example/tsconfig.json src/engine/check/gates.ts",
+    "gates": "tsx --tsconfig src/videos/03_nain_singh/tsconfig.json src/engine/check/gates.ts",
     "still:full": "REMOTION_LOOK=full remotion still src/index.ts Preview out/still_full.png --frame=60",
     "preview:full": "REMOTION_LOOK=full remotion render src/index.ts Preview out/preview_full.mp4",
     "sfx": "python3 src/engine/tools/sfx_synth.py public/sfx",
-    "stability": "tsx --tsconfig src/videos/01_example/tsconfig.json src/engine/check/check_stability.ts"
+    "stability": "tsx --tsconfig src/videos/03_nain_singh/tsconfig.json src/engine/check/check_stability.ts"
   },
   "dependencies": {
     "@fontsource/archivo-black": "^5.3.0",
